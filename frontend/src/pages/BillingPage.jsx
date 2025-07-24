@@ -1,65 +1,52 @@
-// src/pages/BillingPage.jsx
-import React, { useState } from 'react';
-import itemsData from '../data/items'; // We'll create this next
-import './BillingPage.css';
+// Import items
+import items from "../data/items";
+
+import { useState } from 'react';
 
 const BillingPage = () => {
-  const [cart, setCart] = useState([]);
-  const [quantities, setQuantities] = useState({});
+  const [cart, setCart] = useState(
+    items.map(item => ({ ...item, quantity: '' })) // add quantity field
+  );
 
-  const handleQuantityChange = (id, value) => {
-    const qty = parseFloat(value);
-    if (!isNaN(qty) && qty >= 0) {
-      setQuantities({ ...quantities, [id]: qty });
-    }
-  };
-
-  const handleCheckboxChange = (item) => {
-    if (cart.find((i) => i.id === item.id)) {
-      setCart(cart.filter((i) => i.id !== item.id));
-    } else {
-      setCart([...cart, item]);
-    }
+  const handleQuantityChange = (index, value) => {
+    const newCart = [...cart];
+    newCart[index].quantity = value;
+    setCart(newCart);
   };
 
   const calculateTotal = () => {
     return cart.reduce((total, item) => {
-      const qty = quantities[item.id] || 1;
-      return total + item.price * qty;
+      const qty = parseFloat(item.quantity);
+      return total + (isNaN(qty) ? 0 : item.price * qty);
     }, 0).toFixed(2);
   };
 
   return (
-    <div className="billing-page">
-      <h1>🧾 Shree Ratan Sweet House Billing</h1>
-      <div className="item-list">
-        {itemsData.map((item) => (
-          <div key={item.id} className="item">
+    <div className="p-4 bg-[#fff7e6] min-h-screen">
+      <h1 className="text-3xl font-bold mb-4 text-center">🧾 Billing Page</h1>
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+        {cart.map((item, index) => (
+          <div key={item.id} className="bg-white p-4 rounded-xl shadow-md">
+            <img src={item.image} alt={item.name} className="h-32 w-full object-cover rounded-lg mb-2" />
+            <h2 className="text-xl font-semibold">{item.name}</h2>
+            <p className="text-gray-600">₹{item.price}/kg</p>
+
             <input
-              type="checkbox"
-              onChange={() => handleCheckboxChange(item)}
-              checked={cart.some((i) => i.id === item.id)}
+              type="number"
+              step="0.01"
+              placeholder="Quantity (e.g., 0.25)"
+              className="mt-2 border p-1 w-full rounded"
+              value={item.quantity}
+              onChange={(e) => handleQuantityChange(index, e.target.value)}
             />
-            <img src={item.image} alt={item.name} />
-            <div className="details">
-              <p>{item.name}</p>
-              <p>₹{item.price}/kg</p>
-              <input
-                type="number"
-                step="0.05"
-                min="0"
-                value={quantities[item.id] || 1}
-                onChange={(e) => handleQuantityChange(item.id, e.target.value)}
-              />
-            </div>
           </div>
         ))}
       </div>
-      <div className="total">
+
+      <div className="text-center mt-6 text-2xl font-bold">
         Total: ₹{calculateTotal()}
       </div>
-
-      {/* ✅ Next: Add Checkout Buttons (Cash / UPI) */}
     </div>
   );
 };
