@@ -1,0 +1,58 @@
+[
+  {
+    "id": 1,
+    "name": "Samosa",
+    "image": "/items/samosa.jpg",
+    "pricePerUnit": 10,
+    "unit": "piece"
+  },
+  {
+    "id": 2,
+    "name": "Gulab Jamun",
+    "image": "/items/gulab-jamun.jpg",
+    "pricePerUnit": 15,
+    "unit": "piece"
+  },
+  {
+    "id": 3,
+    "name": "Kaju Katli",
+    "image": "/items/kaju-katli.jpg",
+    "pricePerUnit": 800,
+    "unit": "kg"
+  },
+  {
+    "id": 4,
+    "name": "Motichoor Ladoo",
+    "image": "/items/motichoor-ladoo.jpg",
+    "pricePerUnit": 600,
+    "unit": "kg"
+  },
+  {
+    "id": 5,
+    "name": "Dahi",
+    "image": "/items/dahi.jpg",
+    "pricePerUnit": 160,
+    "unit": "kg"
+  },
+  {
+    "id": 6,
+    "name": "Aloo bhujia small packet",
+    "image": "/items/aloo-bhujia-small.jpg",
+    "pricePerUnit": 20,
+    "unit": "packet"
+  },
+  {
+    "id": 7,
+    "name": "Aloo bhujia Large Packet",
+    "image": "/items/aloo-bhujia-large.jpg",
+    "pricePerUnit": 40,
+    "unit": "packet"
+  },
+  {
+    "id": 8,
+    "name": "Peda",
+    "image": "/items/peda.jpg",
+    "pricePerUnit": 500,
+    "unit": "kg"
+  }
+]
