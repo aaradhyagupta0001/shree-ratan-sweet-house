@@ -1,3 +1,8 @@
+// Utility to normalize price values
+function normalizePrice(item) {
+  const price = Number(item.pricePerUnit ?? item.price ?? item.priceperunit);
+  return isNaN(price) ? 0 : price;
+}
 // Import items
 import items from "../data/items";
 
@@ -7,10 +12,7 @@ const BillingPage = () => {
   const [cart, setCart] = useState(
     items.map(item => ({
       ...item,
-      pricePerUnit: (() => {
-        const price = Number(item.pricePerUnit ?? item.price ?? item.priceperunit);
-        return isNaN(price) ? 0 : price;
-      })(),
+      pricePerUnit: normalizePrice(item),
       quantity: ''
     }))
   );
