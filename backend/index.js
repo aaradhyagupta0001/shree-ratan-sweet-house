@@ -22,11 +22,13 @@ app.get("/api/items", async (req, res) => {
   try {
     const result = await pool.query("SELECT * FROM items WHERE deleted = false ORDER BY id");
     // Map DB rows to API format (camelCase)
-    const items = result.rows.map(row => ({
-      ...row,
-      pricePerUnit: row.priceperunit,
-      priceperunit: undefined
-    }));
+    const items = result.rows.map(row => {
+      const { priceperunit: dbPricePerUnit, ...rest } = row;
+      return {
+        ...rest,
+        pricePerUnit: dbPricePerUnit
+      };
+    });
     res.json(items);
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -39,10 +41,10 @@ app.get("/api/items/:id", async (req, res) => {
     const result = await pool.query("SELECT * FROM items WHERE id = $1 AND deleted = false", [req.params.id]);
     if (result.rows.length === 0) return res.status(404).json({ error: "Item not found" });
     const row = result.rows[0];
+    const { priceperunit: dbPricePerUnit, ...rest } = row;
     res.json({
-      ...row,
-      pricePerUnit: row.priceperunit,
-      priceperunit: undefined
+      ...rest,
+      pricePerUnit: dbPricePerUnit
     });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -67,10 +69,10 @@ app.post("/api/items", upload.single("image"), async (req, res) => {
       [name, image, priceperunit, unit]
     );
     const row = result.rows[0];
+    const { priceperunit: dbPricePerUnit, ...rest } = row;
     res.status(201).json({
-      ...row,
-      pricePerUnit: row.priceperunit,
-      priceperunit: undefined
+      ...rest,
+      pricePerUnit: dbPricePerUnit
     });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -102,7 +104,11 @@ app.put("/api/items/:id", upload.single("image"), async (req, res) => {
       image = `/items/${req.file.filename}`;
       // Optionally delete old image if not placeholder
       if (oldItem.image && oldItem.image !== "/items/placeholder.jpg") {
-        const imgPath = path.join(__dirname, "../frontend/public", oldItem.image);
+        const imgPath = path.resolve(
+          path.dirname(fileURLToPath(import.meta.url)),
+          "../frontend/public",
+          oldItem.image
+        );
         if (fs.existsSync(imgPath)) fs.unlinkSync(imgPath);
       }
     } else if (req.body.image !== undefined) {
@@ -118,10 +124,10 @@ app.put("/api/items/:id", upload.single("image"), async (req, res) => {
     );
     if (result.rows.length === 0) return res.status(404).json({ error: "Item not found" });
     const row = result.rows[0];
+    const { priceperunit: dbPricePerUnit, ...rest } = row;
     res.json({
-      ...row,
-      pricePerUnit: row.priceperunit,
-      priceperunit: undefined
+      ...rest,
+      pricePerUnit: dbPricePerUnit
     });
   } catch (err) {
     res.status(500).json({ error: err.message });
@@ -141,10 +147,10 @@ app.delete("/api/items/:id", async (req, res) => {
 
 
 // Serve static images
-app.use("/items", express.static(path.join(__dirname, "../frontend/public/items")));
+app.use("/items", express.static(path.join(path.dirname(fileURLToPath(import.meta.url)), "../frontend/public/items")));
 
 // Serve frontend build (production)
-const frontendDist = path.join(__dirname, "../frontend/dist");
+const frontendDist = path.join(path.dirname(fileURLToPath(import.meta.url)), "../frontend/dist");
 if (fs.existsSync(frontendDist)) {
   app.use(express.static(frontendDist));
   // SPA fallback
