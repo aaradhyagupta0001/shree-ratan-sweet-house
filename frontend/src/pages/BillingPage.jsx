@@ -5,7 +5,11 @@ import { useState } from 'react';
 
 const BillingPage = () => {
   const [cart, setCart] = useState(
-    items.map(item => ({ ...item, quantity: '' })) // add quantity field
+    items.map(item => ({
+      ...item,
+      pricePerUnit: Number(item.pricePerUnit ?? item.price ?? item.priceperunit),
+      quantity: ''
+    }))
   );
 
   const handleQuantityChange = (index, value) => {
@@ -17,7 +21,7 @@ const BillingPage = () => {
   const calculateTotal = () => {
     return cart.reduce((total, item) => {
       const qty = parseFloat(item.quantity);
-      return total + (isNaN(qty) ? 0 : item.price * qty);
+      return total + (isNaN(qty) ? 0 : item.pricePerUnit * qty);
     }, 0).toFixed(2);
   };
 
@@ -30,7 +34,7 @@ const BillingPage = () => {
           <div key={item.id} className="bg-white p-4 rounded-xl shadow-md">
             <img src={item.image} alt={item.name} className="h-32 w-full object-cover rounded-lg mb-2" />
             <h2 className="text-xl font-semibold">{item.name}</h2>
-            <p className="text-gray-600">₹{item.price}/kg</p>
+            <p className="text-gray-600">₹{item.pricePerUnit}/kg</p>
 
             <input
               type="number"
