@@ -6,43 +6,55 @@ const handleImageError = (e) => {
   e.target.src = '/items/placeholder.jpg';
 };
 
-const CartPage = ({ cart, setCart }) => {
-  const handleCheckboxChange = (id) => {
-    setCart((prev) =>
-      prev.map((item) =>
-        item.id === id ? { ...item, selected: !item.selected } : item
-      )
-    );
-  };
 
+const CartPage = ({ items, cart, setCart }) => {
   // Per-item error state
   const [errorMap, setErrorMap] = React.useState({});
 
+  // Join items and cart for display
+  const cartItems = items.map(item => ({
+    ...item,
+    quantity: cart[item.id]?.quantity || 0,
+    selected: cart[item.id]?.selected || false
+  }));
+
+  const handleCheckboxChange = (id) => {
+    setCart(prev => ({
+      ...prev,
+      [id]: {
+        ...prev[id],
+        selected: !prev[id]?.selected,
+        quantity: prev[id]?.quantity || 0,
+      },
+    }));
+  };
+
   const handleQuantityChange = (id, value) => {
-    setCart((prev) =>
-      prev.map((item) => {
-        if (item.id !== id) return item;
-        let newQty = value;
-        let error = "";
-        // Only allow integer for 'piece', fraction for others
-        if (item.unit === 'piece') {
-          newQty = parseInt(newQty);
-        } else {
-          newQty = parseFloat(newQty);
-        }
-        // Validate
-        if (isNaN(newQty) || newQty === undefined || newQty === null || newQty < 0) {
-          error = `Invalid quantity for ${item.name}. Reset to 0.`;
-          newQty = 0;
-        }
-        // For 'piece', always integer
-        if (item.unit === 'piece') {
-          newQty = Math.floor(newQty);
-        }
-        setErrorMap((prevMap) => ({ ...prevMap, [id]: error }));
-        return { ...item, quantity: newQty };
-      })
-    );
+    const item = items.find(i => i.id === id);
+    if (!item) return;
+    let newQty = value;
+    let error = "";
+    if (item.unit === 'piece') {
+      newQty = parseInt(newQty);
+    } else {
+      newQty = parseFloat(newQty);
+    }
+    if (isNaN(newQty) || newQty === undefined || newQty === null || newQty < 0) {
+      error = `Invalid quantity for ${item.name}. Reset to 0.`;
+      newQty = 0;
+    }
+    if (item.unit === 'piece') {
+      newQty = Math.floor(newQty);
+    }
+    setErrorMap((prevMap) => ({ ...prevMap, [id]: error }));
+    setCart(prev => ({
+      ...prev,
+      [id]: {
+        ...prev[id],
+        quantity: newQty,
+        selected: prev[id]?.selected || false,
+      },
+    }));
   };
 
   const dismissError = (id) => {
@@ -53,10 +65,11 @@ const CartPage = ({ cart, setCart }) => {
     });
   };
 
+
   const increaseQty = (id) => {
-    const item = cart.find((item) => item.id === id);
+    const item = items.find(i => i.id === id);
     if (!item) return;
-    let newQty = item.quantity;
+    let newQty = cart[id]?.quantity || 0;
     if (item.unit === 'piece') {
       newQty = parseInt(newQty) || 0;
       handleQuantityChange(id, newQty + 1);
@@ -67,9 +80,9 @@ const CartPage = ({ cart, setCart }) => {
   };
 
   const decreaseQty = (id) => {
-    const item = cart.find((item) => item.id === id);
+    const item = items.find(i => i.id === id);
     if (!item) return;
-    let newQty = item.quantity;
+    let newQty = cart[id]?.quantity || 0;
     if (item.unit === 'piece') {
       newQty = parseInt(newQty) || 0;
       handleQuantityChange(id, Math.max(0, newQty - 1));
@@ -79,7 +92,8 @@ const CartPage = ({ cart, setCart }) => {
     }
   };
 
-  const total = cart
+
+  const total = cartItems
     .filter((item) => item.selected)
     .reduce((sum, item) => sum + item.pricePerUnit * item.quantity, 0);
 
@@ -97,7 +111,7 @@ const CartPage = ({ cart, setCart }) => {
   return (
     <div style={{ padding: "20px" }}>
       <h1>🛒 Shree Ratan Sweet House</h1>
-      {cart.map((item) => (
+      {cartItems.map((item) => (
         <div
           key={item.id}
           style={{

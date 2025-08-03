@@ -1,20 +1,26 @@
-// Utility to normalize price values
-function normalizePrice(item) {
-  const price = Number(item.pricePerUnit ?? item.price ?? item.priceperunit);
-  return isNaN(price) ? 0 : price;
-}
-// Import items
 
-const BillingPage = ({ cart, setCart }) => {
+import React from "react";
+
+const BillingPage = ({ items, cart, setCart }) => {
   // Per-item error state
   const [errorMap, setErrorMap] = React.useState({});
 
-  // Only selected items with quantity > 0
-  const itemsInBill = Array.isArray(cart) ? cart.filter(item => item.selected && parseFloat(item.quantity) > 0) : [];
+  // Join items and cart: only selected items with quantity > 0
+  const itemsInBill = items
+    .filter(item => {
+      const cartEntry = cart[item.id];
+      return cartEntry && cartEntry.selected && parseFloat(cartEntry.quantity) > 0;
+    })
+    .map(item => ({
+      ...item,
+      quantity: cart[item.id]?.quantity || 0,
+      selected: cart[item.id]?.selected || false
+    }));
 
   const handleQuantityChange = (id, value) => {
-    setCart(prev => prev.map(item => {
-      if (item.id !== id) return item;
+    setCart(prev => {
+      const item = items.find(i => i.id === id);
+      if (!item) return prev;
       let newQty = value;
       let error = "";
       if (item.unit === 'piece') {
@@ -30,8 +36,14 @@ const BillingPage = ({ cart, setCart }) => {
         newQty = Math.floor(newQty);
       }
       setErrorMap((prevMap) => ({ ...prevMap, [id]: error }));
-      return { ...item, quantity: newQty };
-    }));
+      return {
+        ...prev,
+        [id]: {
+          ...prev[id],
+          quantity: newQty,
+        },
+      };
+    });
   };
 
   const dismissError = (id) => {
@@ -43,9 +55,10 @@ const BillingPage = ({ cart, setCart }) => {
   };
 
   const handleRemove = (id) => {
-    setCart(prev => prev.map(item =>
-      item.id === id ? { ...item, quantity: 0, selected: false } : item
-    ));
+    setCart(prev => ({
+      ...prev,
+      [id]: { ...prev[id], quantity: 0, selected: false },
+    }));
     dismissError(id);
   };
 
