@@ -21,7 +21,13 @@ app.use(express.json());
 app.get("/api/items", async (req, res) => {
   try {
     const result = await pool.query("SELECT * FROM items WHERE deleted = false ORDER BY id");
-    res.json(result.rows);
+    // Map DB rows to API format (camelCase)
+    const items = result.rows.map(row => ({
+      ...row,
+      pricePerUnit: row.priceperunit,
+      priceperunit: undefined
+    }));
+    res.json(items);
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -32,7 +38,12 @@ app.get("/api/items/:id", async (req, res) => {
   try {
     const result = await pool.query("SELECT * FROM items WHERE id = $1 AND deleted = false", [req.params.id]);
     if (result.rows.length === 0) return res.status(404).json({ error: "Item not found" });
-    res.json(result.rows[0]);
+    const row = result.rows[0];
+    res.json({
+      ...row,
+      pricePerUnit: row.priceperunit,
+      priceperunit: undefined
+    });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -40,7 +51,7 @@ app.get("/api/items/:id", async (req, res) => {
 
 // CREATE item with image upload and duplicate check
 app.post("/api/items", upload.single("image"), async (req, res) => {
-  const { name, pricePerUnit, unit } = req.body;
+  const { name, priceperunit, unit } = req.body;
   let image = req.body.image;
   if (req.file) {
     image = `/items/${req.file.filename}`;
@@ -52,10 +63,15 @@ app.post("/api/items", upload.single("image"), async (req, res) => {
       return res.status(409).json({ error: "Item with this name already exists." });
     }
     const result = await pool.query(
-      "INSERT INTO items (name, image, pricePerUnit, unit, enabled, deleted) VALUES ($1, $2, $3, $4, true, false) RETURNING *",
-      [name, image, pricePerUnit, unit]
+      "INSERT INTO items (name, image, priceperunit, unit, enabled, deleted) VALUES ($1, $2, $3, $4, true, false) RETURNING *",
+      [name, image, priceperunit, unit]
     );
-    res.status(201).json(result.rows[0]);
+    const row = result.rows[0];
+    res.status(201).json({
+      ...row,
+      pricePerUnit: row.priceperunit,
+      priceperunit: undefined
+    });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -66,7 +82,9 @@ app.put("/api/items/:id", upload.single("image"), async (req, res) => {
   try {
     // Get old item
     const oldResult = await pool.query("SELECT * FROM items WHERE id = $1", [req.params.id]);
-    if (oldResult.rows.length === 0) return res.status(404).json({ error: "Item not found" });
+    if (oldResult.rows.length === 0 || oldResult.rows[0].deleted) {
+      return res.status(404).json({ error: "Item not found" });
+    }
     const oldItem = oldResult.rows[0];
 
     // If name is being changed, check for duplicate
@@ -77,7 +95,7 @@ app.put("/api/items/:id", upload.single("image"), async (req, res) => {
         return res.status(409).json({ error: "Item with this name already exists." });
       }
     }
-    const pricePerUnit = req.body.pricePerUnit !== undefined ? req.body.pricePerUnit : oldItem.priceperunit || oldItem.pricePerUnit;
+    const priceperunit = req.body.priceperunit !== undefined ? req.body.priceperunit : oldItem.priceperunit;
     const unit = req.body.unit !== undefined ? req.body.unit : oldItem.unit;
     let image = oldItem.image;
     if (req.file) {
@@ -95,11 +113,16 @@ app.put("/api/items/:id", upload.single("image"), async (req, res) => {
     const enabled = req.body.enabled !== undefined ? req.body.enabled : oldItem.enabled;
 
     const result = await pool.query(
-      "UPDATE items SET name=$1, image=$2, pricePerUnit=$3, unit=$4, enabled=$5 WHERE id=$6 RETURNING *",
-      [name, image, pricePerUnit, unit, enabled, req.params.id]
+      "UPDATE items SET name=$1, image=$2, priceperunit=$3, unit=$4, enabled=$5 WHERE id=$6 RETURNING *",
+      [name, image, priceperunit, unit, enabled, req.params.id]
     );
     if (result.rows.length === 0) return res.status(404).json({ error: "Item not found" });
-    res.json(result.rows[0]);
+    const row = result.rows[0];
+    res.json({
+      ...row,
+      pricePerUnit: row.priceperunit,
+      priceperunit: undefined
+    });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -130,6 +153,11 @@ if (fs.existsSync(frontendDist)) {
   });
 }
 
-app.listen(PORT, () => {
-  console.log(`Backend running on http://localhost:${PORT}`);
-});
+
+if (process.env.NODE_ENV !== 'test') {
+  app.listen(PORT, () => {
+    console.log(`Backend running on http://localhost:${PORT}`);
+  });
+}
+
+export default app;
