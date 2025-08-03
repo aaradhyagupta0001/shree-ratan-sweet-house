@@ -12,9 +12,11 @@ function normalizePrice(item) {
 }
 
 
+
 function App() {
   const [page, setPage] = useState("cart");
-  const [cart, setCart] = useState([]);
+  const [items, setItems] = useState([]); // All item data from API
+  const [cart, setCart] = useState({}); // { [itemId]: { quantity, selected } }
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
@@ -22,17 +24,10 @@ function App() {
   useEffect(() => {
     setLoading(true);
     fetchItems()
-      .then(items => {
-        setCart(
-          Array.isArray(items)
-            ? items.map(item => ({
-                ...item,
-                pricePerUnit: normalizePrice(item),
-                quantity: 0,
-                selected: false,
-              }))
-            : []
-        );
+      .then(apiItems => {
+        setItems(Array.isArray(apiItems) ? apiItems.map(item => ({ ...item, pricePerUnit: Number(item.pricePerUnit) })) : []);
+        // Reset cart to empty
+        setCart({});
         setLoading(false);
       })
       .catch(err => {
@@ -44,17 +39,9 @@ function App() {
   const handleNewOrder = () => {
     setLoading(true);
     fetchItems()
-      .then(items => {
-        setCart(
-          Array.isArray(items)
-            ? items.map(item => ({
-                ...item,
-                pricePerUnit: normalizePrice(item),
-                quantity: 0,
-                selected: false,
-              }))
-            : []
-        );
+      .then(apiItems => {
+        setItems(Array.isArray(apiItems) ? apiItems.map(item => ({ ...item, pricePerUnit: Number(item.pricePerUnit) })) : []);
+        setCart({});
         setLoading(false);
         setPage("cart");
       })
@@ -74,8 +61,8 @@ function App() {
     <div className="app-container" style={{ maxWidth: 600, margin: "0 auto", padding: 8 }}>
       <NavBar current={page} onNavigate={setPage} onNewOrder={handleNewOrder} />
       <div style={{ marginTop: 16 }}>
-        {page === "cart" && <CartPage cart={Array.isArray(cart) ? cart : []} setCart={setCart} onNext={() => setPage('billing')} onNewOrder={handleNewOrder} />}
-        {page === "billing" && <BillingPage cart={Array.isArray(cart) ? cart : []} setCart={setCart} />}
+        {page === "cart" && <CartPage items={items} cart={cart} setCart={setCart} onNext={() => setPage('billing')} onNewOrder={handleNewOrder} />}
+        {page === "billing" && <BillingPage items={items} cart={cart} setCart={setCart} />}
         {page === "items" && <ItemManager />}
       </div>
     </div>
