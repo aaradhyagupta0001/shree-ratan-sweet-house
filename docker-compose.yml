@@ -1,0 +1,54 @@
+version: '3.8'
+
+networks:
+  mynetwork:
+    driver: bridge
+
+services:
+  backend:
+    build: ./backend
+    container_name: backend
+    networks:
+      - mynetwork
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=sweetshop
+      - POSTGRES_HOST=db
+    depends_on:
+      - db
+    volumes:
+      - ./frontend/public:/app/public:ro
+      - ./backend/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - ./backend/seed-items.sql:/docker-entrypoint-initdb.d/seed-items.sql:ro
+    ports:
+      - "5000:5000"
+
+  frontend:
+    build: ./frontend
+    container_name: frontend
+    networks:
+      - mynetwork
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
+
+  db:
+    image: postgres:16-alpine
+    container_name: db
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: sweetshop
+    networks:
+      - mynetwork
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./backend/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+
+volumes:
+  pgdata:

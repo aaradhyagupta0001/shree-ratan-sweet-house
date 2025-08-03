@@ -1,0 +1,7 @@
+CREATE TABLE IF NOT EXISTS items (
+  id SERIAL PRIMARY KEY,
+  name TEXT NOT NULL,
+  image TEXT,
+  pricePerUnit NUMERIC NOT NULL,
+  unit TEXT NOT NULL
+);
