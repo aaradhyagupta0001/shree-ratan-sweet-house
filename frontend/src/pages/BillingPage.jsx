@@ -7,7 +7,10 @@ const BillingPage = () => {
   const [cart, setCart] = useState(
     items.map(item => ({
       ...item,
-      pricePerUnit: Number(item.pricePerUnit ?? item.price ?? item.priceperunit),
+      pricePerUnit: (() => {
+        const price = Number(item.pricePerUnit ?? item.price ?? item.priceperunit);
+        return isNaN(price) ? 0 : price;
+      })(),
       quantity: ''
     }))
   );
