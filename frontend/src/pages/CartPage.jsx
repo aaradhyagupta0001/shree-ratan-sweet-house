@@ -1,10 +1,10 @@
-  // Dedicated image error handler to set placeholder image
-  const handleImageError = (e) => {
-    e.target.onerror = null;
-    e.target.src = '/items/placeholder.jpg';
-  };
-// src/pages/CartPage.jsx
+
 import React from "react";
+// Dedicated image error handler to set placeholder image
+const handleImageError = (e) => {
+  e.target.onerror = null;
+  e.target.src = '/items/placeholder.jpg';
+};
 
 const CartPage = ({ cart, setCart }) => {
   const handleCheckboxChange = (id) => {
