@@ -1,3 +1,8 @@
+  // Dedicated image error handler to set placeholder image
+  const handleImageError = (e) => {
+    e.target.onerror = null;
+    e.target.src = '/items/placeholder.jpg';
+  };
 // src/pages/CartPage.jsx
 import React, { useState, useEffect } from "react";
 import { fetchItems } from "../api/api";
@@ -98,7 +103,7 @@ const CartPage = () => {
             width={60}
             height={60}
             style={{ borderRadius: "10px" }}
-            onError={e => { e.target.onerror = null; e.target.src = '/items/placeholder.jpg'; }}
+            onError={handleImageError}
           />
           <div style={{ flex: 1 }}>
             <h3>{item.name}</h3>
