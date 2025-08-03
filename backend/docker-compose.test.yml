@@ -1,0 +1,35 @@
+version: '3.8'
+services:
+  backend-test:
+    build: .
+    container_name: backend-test
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=sweetshop_test
+      - POSTGRES_HOST=test-db
+      - NODE_ENV=test
+    depends_on:
+      - test-db
+    entrypoint: ["/bin/sh", "/app/entrypoint.test.sh"]
+    volumes:
+      - .:/app
+    networks:
+      - test-network
+  test-db:
+    image: postgres:16-alpine
+    container_name: test-db
+    environment:
+      - POSTGRES_USER=postgres
+      - POSTGRES_PASSWORD=postgres
+      - POSTGRES_DB=sweetshop_test
+    ports:
+      - "5433:5432"
+    volumes:
+      - test-db-data:/var/lib/postgresql/data
+    networks:
+      - test-network
+volumes:
+  test-db-data:
+networks:
+  test-network:

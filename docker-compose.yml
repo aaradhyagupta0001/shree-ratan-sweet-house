@@ -46,8 +46,9 @@ services:
       - "5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
-      - ./backend/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
-      - ./backend/seed-items.sql:/docker-entrypoint-initdb.d/seed-items.sql:ro
+      - ./backend/migrations/001-init.sql:/docker-entrypoint-initdb.d/001-init.sql:ro
+      - ./backend/migrations/002-seed-items.sql:/docker-entrypoint-initdb.d/002-seed-items.sql:ro
+      - ./backend/migrations/003-add-enabled-deleted.sql:/docker-entrypoint-initdb.d/003-add-enabled-deleted.sql:ro
 
 volumes:
   pgdata:
