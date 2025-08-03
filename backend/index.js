@@ -1,3 +1,4 @@
+import upload from "./upload.js";
 import express from "express";
 import cors from "cors";
 import path from "path";
@@ -16,20 +17,20 @@ app.use(express.json());
 
 
 // CRUD API for items
-// GET all items
+// GET all items (only not deleted)
 app.get("/api/items", async (req, res) => {
   try {
-    const result = await pool.query("SELECT * FROM items ORDER BY id");
+    const result = await pool.query("SELECT * FROM items WHERE deleted = false ORDER BY id");
     res.json(result.rows);
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
 });
 
-// GET single item
+// GET single item (only not deleted)
 app.get("/api/items/:id", async (req, res) => {
   try {
-    const result = await pool.query("SELECT * FROM items WHERE id = $1", [req.params.id]);
+    const result = await pool.query("SELECT * FROM items WHERE id = $1 AND deleted = false", [req.params.id]);
     if (result.rows.length === 0) return res.status(404).json({ error: "Item not found" });
     res.json(result.rows[0]);
   } catch (err) {
@@ -37,12 +38,21 @@ app.get("/api/items/:id", async (req, res) => {
   }
 });
 
-// CREATE item
-app.post("/api/items", async (req, res) => {
-  const { name, image, pricePerUnit, unit } = req.body;
+// CREATE item with image upload and duplicate check
+app.post("/api/items", upload.single("image"), async (req, res) => {
+  const { name, pricePerUnit, unit } = req.body;
+  let image = req.body.image;
+  if (req.file) {
+    image = `/items/${req.file.filename}`;
+  }
   try {
+    // Check for duplicate (by name, not deleted)
+    const dup = await pool.query("SELECT * FROM items WHERE LOWER(name) = LOWER($1) AND deleted = false", [name]);
+    if (dup.rows.length > 0) {
+      return res.status(409).json({ error: "Item with this name already exists." });
+    }
     const result = await pool.query(
-      "INSERT INTO items (name, image, pricePerUnit, unit) VALUES ($1, $2, $3, $4) RETURNING *",
+      "INSERT INTO items (name, image, pricePerUnit, unit, enabled, deleted) VALUES ($1, $2, $3, $4, true, false) RETURNING *",
       [name, image, pricePerUnit, unit]
     );
     res.status(201).json(result.rows[0]);
@@ -51,13 +61,42 @@ app.post("/api/items", async (req, res) => {
   }
 });
 
-// UPDATE item
-app.put("/api/items/:id", async (req, res) => {
-  const { name, image, pricePerUnit, unit } = req.body;
+// UPDATE item with image upload, partial field update, and duplicate check
+app.put("/api/items/:id", upload.single("image"), async (req, res) => {
   try {
+    // Get old item
+    const oldResult = await pool.query("SELECT * FROM items WHERE id = $1", [req.params.id]);
+    if (oldResult.rows.length === 0) return res.status(404).json({ error: "Item not found" });
+    const oldItem = oldResult.rows[0];
+
+    // If name is being changed, check for duplicate
+    let name = req.body.name !== undefined ? req.body.name : oldItem.name;
+    if (name !== oldItem.name) {
+      const dup = await pool.query("SELECT * FROM items WHERE LOWER(name) = LOWER($1) AND id != $2 AND deleted = false", [name, req.params.id]);
+      if (dup.rows.length > 0) {
+        return res.status(409).json({ error: "Item with this name already exists." });
+      }
+    }
+    const pricePerUnit = req.body.pricePerUnit !== undefined ? req.body.pricePerUnit : oldItem.priceperunit || oldItem.pricePerUnit;
+    const unit = req.body.unit !== undefined ? req.body.unit : oldItem.unit;
+    let image = oldItem.image;
+    if (req.file) {
+      image = `/items/${req.file.filename}`;
+      // Optionally delete old image if not placeholder
+      if (oldItem.image && oldItem.image !== "/items/placeholder.jpg") {
+        const imgPath = path.join(__dirname, "../frontend/public", oldItem.image);
+        if (fs.existsSync(imgPath)) fs.unlinkSync(imgPath);
+      }
+    } else if (req.body.image !== undefined) {
+      image = req.body.image;
+    }
+
+    // Allow enable/disable
+    const enabled = req.body.enabled !== undefined ? req.body.enabled : oldItem.enabled;
+
     const result = await pool.query(
-      "UPDATE items SET name=$1, image=$2, pricePerUnit=$3, unit=$4 WHERE id=$5 RETURNING *",
-      [name, image, pricePerUnit, unit, req.params.id]
+      "UPDATE items SET name=$1, image=$2, pricePerUnit=$3, unit=$4, enabled=$5 WHERE id=$6 RETURNING *",
+      [name, image, pricePerUnit, unit, enabled, req.params.id]
     );
     if (result.rows.length === 0) return res.status(404).json({ error: "Item not found" });
     res.json(result.rows[0]);
@@ -66,12 +105,12 @@ app.put("/api/items/:id", async (req, res) => {
   }
 });
 
-// DELETE item
+// SOFT DELETE item
 app.delete("/api/items/:id", async (req, res) => {
   try {
-    const result = await pool.query("DELETE FROM items WHERE id = $1 RETURNING *", [req.params.id]);
+    const result = await pool.query("UPDATE items SET deleted = true WHERE id = $1 RETURNING *", [req.params.id]);
     if (result.rows.length === 0) return res.status(404).json({ error: "Item not found" });
-    res.json({ message: "Item deleted" });
+    res.json({ message: "Item deleted (soft)" });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
