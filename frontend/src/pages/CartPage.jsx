@@ -1,5 +1,6 @@
 // src/pages/CartPage.jsx
 import React, { useState, useEffect } from "react";
+import { fetchItems } from "../api/api";
 
 // ...existing code...
 
@@ -8,10 +9,13 @@ const CartPage = () => {
     []
   );
   useEffect(() => {
-    fetch("/api/items")
-      .then((res) => res.json())
+    fetchItems()
       .then((data) => {
         setItems(data.map((item) => ({ ...item, quantity: 1, selected: false })));
+      })
+      .catch((err) => {
+        // Optionally handle error (e.g., show notification)
+        setItems([]);
       });
   }, []);
 

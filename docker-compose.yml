@@ -19,8 +19,6 @@ services:
       - db
     volumes:
       - ./frontend/public:/app/public:ro
-      - ./backend/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
-      - ./backend/seed-items.sql:/docker-entrypoint-initdb.d/seed-items.sql:ro
     ports:
       - "5000:5000"
 
@@ -49,6 +47,7 @@ services:
     volumes:
       - pgdata:/var/lib/postgresql/data
       - ./backend/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+      - ./backend/seed-items.sql:/docker-entrypoint-initdb.d/seed-items.sql:ro
 
 volumes:
   pgdata:
