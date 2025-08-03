@@ -14,7 +14,8 @@ const CartPage = () => {
         console.log('Fetched items from API:', data);
         const mapped = data.map((item) => {
           // Normalize price and image path for frontend static serving
-          const price = Number(item.priceperunit ?? item.pricePerUnit ?? item.price) || 0;
+          const priceRaw = Number(item.priceperunit ?? item.pricePerUnit ?? item.price);
+          const price = isNaN(priceRaw) ? 0 : priceRaw;
           let imagePath = item.image;
           if (imagePath && !imagePath.startsWith('/items/')) {
             // Remove any leading slashes or directories
