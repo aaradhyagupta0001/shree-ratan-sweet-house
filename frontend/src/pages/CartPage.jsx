@@ -1,3 +1,8 @@
+  // Dedicated image error handler to set placeholder image
+  const handleImageError = (e) => {
+    e.target.onerror = null;
+    e.target.src = '/items/placeholder.jpg';
+  };
 // src/pages/CartPage.jsx
 import React, { useState, useEffect } from "react";
 import { fetchItems } from "../api/api";
@@ -11,7 +16,26 @@ const CartPage = () => {
   useEffect(() => {
     fetchItems()
       .then((data) => {
-        setItems(data.map((item) => ({ ...item, quantity: 1, selected: false })));
+        console.log('Fetched items from API:', data);
+        const mapped = data.map((item) => {
+          // Normalize price and image path for frontend static serving
+          const priceRaw = Number(item.priceperunit ?? item.pricePerUnit ?? item.price);
+          const price = isNaN(priceRaw) ? 0 : priceRaw;
+          let imagePath = item.image;
+          if (imagePath && !imagePath.startsWith('/items/')) {
+            // Remove any leading slashes or directories
+            const fileName = imagePath.split('/').pop();
+            imagePath = `/items/${fileName}`;
+          }
+          return {
+            ...item,
+            pricePerUnit: price,
+            image: imagePath,
+            quantity: 1,
+            selected: false,
+          };
+        });
+        setItems(mapped);
       })
       .catch((err) => {
         // Optionally handle error (e.g., show notification)
@@ -79,6 +103,7 @@ const CartPage = () => {
             width={60}
             height={60}
             style={{ borderRadius: "10px" }}
+            onError={handleImageError}
           />
           <div style={{ flex: 1 }}>
             <h3>{item.name}</h3>
