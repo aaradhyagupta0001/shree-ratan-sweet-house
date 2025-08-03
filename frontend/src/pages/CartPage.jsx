@@ -4,47 +4,11 @@
     e.target.src = '/items/placeholder.jpg';
   };
 // src/pages/CartPage.jsx
-import React, { useState, useEffect } from "react";
-import { fetchItems } from "../api/api";
+import React from "react";
 
-// ...existing code...
-
-const CartPage = () => {
-  const [items, setItems] = useState(
-    []
-  );
-  useEffect(() => {
-    fetchItems()
-      .then((data) => {
-        console.log('Fetched items from API:', data);
-        const mapped = data.map((item) => {
-          // Normalize price and image path for frontend static serving
-          const priceRaw = Number(item.priceperunit ?? item.pricePerUnit ?? item.price);
-          const price = isNaN(priceRaw) ? 0 : priceRaw;
-          let imagePath = item.image;
-          if (imagePath && !imagePath.startsWith('/items/')) {
-            // Remove any leading slashes or directories
-            const fileName = imagePath.split('/').pop();
-            imagePath = `/items/${fileName}`;
-          }
-          return {
-            ...item,
-            pricePerUnit: price,
-            image: imagePath,
-            quantity: 1,
-            selected: false,
-          };
-        });
-        setItems(mapped);
-      })
-      .catch((err) => {
-        // Optionally handle error (e.g., show notification)
-        setItems([]);
-      });
-  }, []);
-
+const CartPage = ({ cart, setCart }) => {
   const handleCheckboxChange = (id) => {
-    setItems((prev) =>
+    setCart((prev) =>
       prev.map((item) =>
         item.id === id ? { ...item, selected: !item.selected } : item
       )
@@ -52,7 +16,7 @@ const CartPage = () => {
   };
 
   const handleQuantityChange = (id, value) => {
-    setItems((prev) =>
+    setCart((prev) =>
       prev.map((item) =>
         item.id === id
           ? { ...item, quantity: Math.max(0, value) }
@@ -62,25 +26,36 @@ const CartPage = () => {
   };
 
   const increaseQty = (id) => {
-    const item = items.find((item) => item.id === id);
+    const item = cart.find((item) => item.id === id);
     if (!item) return;
     handleQuantityChange(id, item.quantity + 1);
   };
 
   const decreaseQty = (id) => {
-    const item = items.find((item) => item.id === id);
+    const item = cart.find((item) => item.id === id);
     if (!item) return;
     handleQuantityChange(id, item.quantity - 1);
   };
 
-  const total = items
+  const total = cart
     .filter((item) => item.selected)
     .reduce((sum, item) => sum + item.pricePerUnit * item.quantity, 0);
+
+  // Next and New Order button handlers (to be passed from App if navigation needed)
+  // For now, just placeholders
+  const handleNext = () => {
+    // This should trigger navigation to billing page
+    // You may want to lift navigation to App and pass setPage as prop
+    window.dispatchEvent(new CustomEvent('cart-next'));
+  };
+  const handleNewOrder = () => {
+    window.dispatchEvent(new CustomEvent('cart-new-order'));
+  };
 
   return (
     <div style={{ padding: "20px" }}>
       <h1>🛒 Shree Ratan Sweet House</h1>
-      {items.map((item) => (
+      {cart.map((item) => (
         <div
           key={item.id}
           style={{
@@ -103,7 +78,10 @@ const CartPage = () => {
             width={60}
             height={60}
             style={{ borderRadius: "10px" }}
-            onError={handleImageError}
+            onError={(e) => {
+              e.target.onerror = null;
+              e.target.src = '/items/placeholder.jpg';
+            }}
           />
           <div style={{ flex: 1 }}>
             <h3>{item.name}</h3>
@@ -132,6 +110,10 @@ const CartPage = () => {
         </div>
       ))}
       <h2>Total: ₹{total}</h2>
+      <div style={{ display: 'flex', gap: 12, marginTop: 16 }}>
+        <button onClick={handleNext} style={{ background: '#ffd600', color: '#222', fontWeight: 600, padding: '8px 20px', borderRadius: 6, border: 'none', cursor: 'pointer' }}>Next</button>
+        <button onClick={handleNewOrder} style={{ background: '#d32f2f', color: '#fff', fontWeight: 600, padding: '8px 20px', borderRadius: 6, border: 'none', cursor: 'pointer' }}>New Order</button>
+      </div>
     </div>
   );
 };
