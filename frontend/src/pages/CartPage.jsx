@@ -8,7 +8,7 @@ const CartPage = () => {
     []
   );
   useEffect(() => {
-    fetch("/items.json")
+    fetch("/api/items")
       .then((res) => res.json())
       .then((data) => {
         setItems(data.map((item) => ({ ...item, quantity: 1, selected: false })));
