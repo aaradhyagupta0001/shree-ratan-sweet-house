@@ -15,26 +15,68 @@ const CartPage = ({ cart, setCart }) => {
     );
   };
 
+  // Per-item error state
+  const [errorMap, setErrorMap] = React.useState({});
+
   const handleQuantityChange = (id, value) => {
     setCart((prev) =>
-      prev.map((item) =>
-        item.id === id
-          ? { ...item, quantity: Math.max(0, value) }
-          : item
-      )
+      prev.map((item) => {
+        if (item.id !== id) return item;
+        let newQty = value;
+        let error = "";
+        // Only allow integer for 'piece', fraction for others
+        if (item.unit === 'piece') {
+          newQty = parseInt(newQty);
+        } else {
+          newQty = parseFloat(newQty);
+        }
+        // Validate
+        if (isNaN(newQty) || newQty === undefined || newQty === null || newQty < 0) {
+          error = `Invalid quantity for ${item.name}. Reset to 0.`;
+          newQty = 0;
+        }
+        // For 'piece', always integer
+        if (item.unit === 'piece') {
+          newQty = Math.floor(newQty);
+        }
+        setErrorMap((prevMap) => ({ ...prevMap, [id]: error }));
+        return { ...item, quantity: newQty };
+      })
     );
+  };
+
+  const dismissError = (id) => {
+    setErrorMap((prevMap) => {
+      const newMap = { ...prevMap };
+      delete newMap[id];
+      return newMap;
+    });
   };
 
   const increaseQty = (id) => {
     const item = cart.find((item) => item.id === id);
     if (!item) return;
-    handleQuantityChange(id, item.quantity + 1);
+    let newQty = item.quantity;
+    if (item.unit === 'piece') {
+      newQty = parseInt(newQty) || 0;
+      handleQuantityChange(id, newQty + 1);
+    } else {
+      newQty = parseFloat(newQty) || 0;
+      handleQuantityChange(id, (newQty + 0.01).toFixed(2));
+    }
   };
 
   const decreaseQty = (id) => {
     const item = cart.find((item) => item.id === id);
     if (!item) return;
-    handleQuantityChange(id, item.quantity - 1);
+    let newQty = item.quantity;
+    if (item.unit === 'piece') {
+      newQty = parseInt(newQty) || 0;
+      handleQuantityChange(id, Math.max(0, newQty - 1));
+    } else {
+      newQty = parseFloat(newQty) || 0;
+      handleQuantityChange(id, Math.max(0, (newQty - 0.01)).toFixed(2));
+    }
   };
 
   const total = cart
@@ -65,48 +107,75 @@ const CartPage = ({ cart, setCart }) => {
             display: "flex",
             alignItems: "center",
             gap: "10px",
+            position: 'relative',
+            flexDirection: 'column',
           }}
         >
-          <input
-            type="checkbox"
-            checked={item.selected}
-            onChange={() => handleCheckboxChange(item.id)}
-          />
-          <img
-            src={item.image}
-            alt={item.name}
-            width={60}
-            height={60}
-            style={{ borderRadius: "10px" }}
-            onError={(e) => {
-              e.target.onerror = null;
-              e.target.src = '/items/placeholder.jpg';
-            }}
-          />
-          <div style={{ flex: 1 }}>
-            <h3>{item.name}</h3>
-            <p>₹{item.pricePerUnit} per {item.unit}</p>
-          </div>
-          <div>
-            <button onClick={() => decreaseQty(item.id)}>-</button>
+          <div style={{ display: 'flex', width: '100%', alignItems: 'center', gap: '10px' }}>
             <input
-              type="number"
-              value={item.quantity}
-              min={item.unit === "kg" || item.unit === "litter" ? 0.01 : 1}
-              step={item.unit === "kg" || item.unit === "litter" ? 0.01 : 1}
-              onChange={(e) => handleQuantityChange(
-                item.id,
-                item.unit === "kg" || item.unit === "litter"
-                  ? parseFloat(e.target.value)
-                  : parseInt(e.target.value)
-              )}
-              style={{ width: "50px", textAlign: "center" }}
+              type="checkbox"
+              checked={item.selected}
+              onChange={() => handleCheckboxChange(item.id)}
             />
-            <button onClick={() => increaseQty(item.id)}>+</button>
+            <img
+              src={item.image}
+              alt={item.name}
+              width={60}
+              height={60}
+              style={{ borderRadius: "10px" }}
+              onError={(e) => {
+                e.target.onerror = null;
+                e.target.src = '/items/placeholder.jpg';
+              }}
+            />
+            <div style={{ flex: 1 }}>
+              <h3>{item.name}</h3>
+              <p>₹{item.pricePerUnit} per {item.unit}</p>
+            </div>
+            <div>
+              <button onClick={() => decreaseQty(item.id)}>-</button>
+              <input
+                type="number"
+                value={item.quantity}
+                min={0}
+                step={item.unit === "piece" ? 1 : 0.01}
+                onChange={(e) => handleQuantityChange(item.id, e.target.value)}
+                style={{ width: "50px", textAlign: "center" }}
+              />
+              <button onClick={() => increaseQty(item.id)}>+</button>
+            </div>
+            <div>
+              ₹{item.pricePerUnit * item.quantity}
+            </div>
           </div>
-          <div>
-            ₹{item.pricePerUnit * item.quantity}
-          </div>
+          {errorMap[item.id] && (
+            <div style={{
+              background: '#ffeaea',
+              color: '#b71c1c',
+              border: '1px solid #f44336',
+              borderRadius: 6,
+              padding: '6px 12px',
+              marginTop: 6,
+              width: '100%',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              fontSize: 14,
+              boxSizing: 'border-box',
+            }}>
+              <span>{errorMap[item.id]}</span>
+              <button onClick={() => dismissError(item.id)} style={{
+                background: 'none',
+                border: 'none',
+                color: '#b71c1c',
+                fontWeight: 'bold',
+                fontSize: 16,
+                cursor: 'pointer',
+                marginLeft: 8,
+                lineHeight: 1,
+              }}>×</button>
+            </div>
+          )}
         </div>
       ))}
       <h2>Total: ₹{total}</h2>
