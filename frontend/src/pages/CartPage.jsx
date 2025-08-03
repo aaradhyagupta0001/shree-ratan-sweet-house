@@ -92,7 +92,7 @@ const CartPage = () => {
             onChange={() => handleCheckboxChange(item.id)}
           />
           <img
-            src={item.image?.startsWith('/items/') ? item.image : `/items/${item.image}`}
+            src={item.image}
             alt={item.name}
             width={60}
             height={60}
