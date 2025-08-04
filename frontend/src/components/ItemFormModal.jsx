@@ -38,6 +38,7 @@ function resizeImage(file, maxSize = 600) {
 }
 
 export default function ItemFormModal({ open, onClose, onSubmit, item }) {
+  const PLACEHOLDER = "/public/items/placeholder.jpg";
   const [form, setForm] = useState({
     name: item?.name || "",
     pricePerUnit: item?.pricePerUnit || "",
@@ -45,7 +46,7 @@ export default function ItemFormModal({ open, onClose, onSubmit, item }) {
     image: null,
   });
   const [errors, setErrors] = useState({});
-  const [imgPreview, setImgPreview] = useState(item?.image || "");
+  const [imgPreview, setImgPreview] = useState(item?.image || PLACEHOLDER);
   const [resized, setResized] = useState(false);
   const fileInput = useRef();
 
@@ -62,7 +63,7 @@ export default function ItemFormModal({ open, onClose, onSubmit, item }) {
     }
     if (!form.unit.trim()) errs.unit = "Unit is required";
     if (form.unit.length > 20) errs.unit = "Unit must be under 20 characters";
-    if (!item && !form.image && !imgPreview) errs.image = "Image required";
+    // Image is now optional
     return errs;
   };
 
@@ -73,7 +74,7 @@ export default function ItemFormModal({ open, onClose, onSubmit, item }) {
 
   const handleRemoveImage = () => {
     setForm((f) => ({ ...f, image: null }));
-    setImgPreview("");
+    setImgPreview(PLACEHOLDER);
     setResized(false);
     if (fileInput.current) fileInput.current.value = "";
   };
@@ -109,7 +110,12 @@ export default function ItemFormModal({ open, onClose, onSubmit, item }) {
     const errs = validate();
     setErrors(errs);
     if (Object.keys(errs).length) return;
-    onSubmit(form);
+    // If no image, set placeholder path
+    const submitForm = { ...form };
+    if (!form.image && (!item || !item.image)) {
+      submitForm.image = PLACEHOLDER;
+    }
+    onSubmit(submitForm);
   };
 
   return (
@@ -180,7 +186,9 @@ export default function ItemFormModal({ open, onClose, onSubmit, item }) {
             {imgPreview && (
               <span style={{ display: 'inline-block', verticalAlign: 'middle' }}>
                 <img src={imgPreview} alt="preview" style={{ maxWidth: 80, maxHeight: 80, display: 'block', marginTop: 8, borderRadius: 6 }} />
-                <button type="button" onClick={handleRemoveImage} style={{ display: 'block', margin: '4px auto 0', background: '#eee', color: '#d32f2f', border: '1px solid #d32f2f', borderRadius: 6, padding: '2px 8px', fontSize: 12 }}>Remove</button>
+                {imgPreview !== PLACEHOLDER && (
+                  <button type="button" onClick={handleRemoveImage} style={{ display: 'block', margin: '4px auto 0', background: '#eee', color: '#d32f2f', border: '1px solid #d32f2f', borderRadius: 6, padding: '2px 8px', fontSize: 12 }}>Remove</button>
+                )}
               </span>
             )}
             {resized && <div style={{ color: '#1976d2', fontSize: 12 }}>Image was resized for upload</div>}
