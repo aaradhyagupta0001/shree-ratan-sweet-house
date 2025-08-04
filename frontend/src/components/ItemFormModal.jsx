@@ -46,7 +46,7 @@ export default function ItemFormModal({ open, onClose, onSubmit, item }) {
     image: null,
   });
   const [errors, setErrors] = useState({});
-  const [imgPreview, setImgPreview] = useState(item?.image || PLACEHOLDER);
+  const [imgPreview, setImgPreview] = useState(item?.image && item.image !== "" ? item.image : PLACEHOLDER);
   const [resized, setResized] = useState(false);
   const fileInput = useRef();
 
@@ -110,11 +110,17 @@ export default function ItemFormModal({ open, onClose, onSubmit, item }) {
     const errs = validate();
     setErrors(errs);
     if (Object.keys(errs).length) return;
-    // If no image, set placeholder path
+    
     const submitForm = { ...form };
-    if (!form.image && (!item || !item.image)) {
-      submitForm.image = PLACEHOLDER;
+    
+    // Handle image field properly
+    if (form.image === null) {
+      // User has explicitly removed the image or no image was selected
+      submitForm.image = ""; // Send empty string to indicate removal
     }
+    // If form.image is a File object, it will be handled by FormData
+    // If form.image is undefined, don't include image field (keep existing)
+    
     // Ensure pricePerUnit is a number and not null/empty
     let price = form.pricePerUnit;
     if (typeof price === 'string') price = price.trim();
