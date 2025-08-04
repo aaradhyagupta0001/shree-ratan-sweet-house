@@ -54,10 +54,14 @@ app.get("/api/items/:id", async (req, res) => {
 // CREATE item with image upload and duplicate check
 app.post("/api/items", upload.single("image"), async (req, res) => {
   const { name, priceperunit, unit } = req.body;
-  let image = req.body.image;
+  let image = null; // Default to null for optional images
   if (req.file) {
     image = `/items/${req.file.filename}`;
+  } else if (req.body.image && req.body.image.trim() !== "") {
+    // Allow setting image via form data (for existing images)
+    image = req.body.image;
   }
+  // If image is null or empty string, keep it as null
   try {
     // Check for duplicate (by name, not deleted)
     const dup = await pool.query("SELECT * FROM items WHERE LOWER(name) = LOWER($1) AND deleted = false", [name]);
@@ -101,17 +105,30 @@ app.put("/api/items/:id", upload.single("image"), async (req, res) => {
     const unit = req.body.unit !== undefined ? req.body.unit : oldItem.unit;
     let image = oldItem.image;
     if (req.file) {
+      // New image uploaded
       image = `/items/${req.file.filename}`;
-      // Optionally delete old image if not placeholder
-      if (oldItem.image && oldItem.image !== "/items/placeholder.jpg") {
-        // Use the same logic as upload.js for path resolution
+      // Delete old image if it exists and is not a placeholder
+      if (oldItem.image && oldItem.image !== "/items/placeholder.jpg" && oldItem.image !== null) {
         const publicDir = fs.existsSync('/app/public') ? '/app/public' : 
           path.join(path.dirname(fileURLToPath(import.meta.url)), "../frontend/public");
         const imgPath = path.join(publicDir, oldItem.image);
         if (fs.existsSync(imgPath)) fs.unlinkSync(imgPath);
       }
     } else if (req.body.image !== undefined) {
-      image = req.body.image;
+      // Image field is being explicitly set/removed
+      if (req.body.image === "" || req.body.image === null) {
+        // Image is being removed - delete old file if it exists
+        if (oldItem.image && oldItem.image !== "/items/placeholder.jpg" && oldItem.image !== null) {
+          const publicDir = fs.existsSync('/app/public') ? '/app/public' : 
+            path.join(path.dirname(fileURLToPath(import.meta.url)), "../frontend/public");
+          const imgPath = path.join(publicDir, oldItem.image);
+          if (fs.existsSync(imgPath)) fs.unlinkSync(imgPath);
+        }
+        image = null; // Set to null in database
+      } else {
+        // Image is being set to a specific value
+        image = req.body.image;
+      }
     }
 
     // Allow enable/disable

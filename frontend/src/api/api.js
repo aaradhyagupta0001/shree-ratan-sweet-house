@@ -17,7 +17,16 @@ export async function createItem(data) {
   formData.append("name", data.name);
   formData.append("priceperunit", data.pricePerUnit);
   formData.append("unit", data.unit);
-  if (data.image) formData.append("image", data.image);
+  if (data.image && data.image !== "") {
+    if (typeof data.image === 'string') {
+      // Image URL/path
+      formData.append("image", data.image);
+    } else {
+      // File object
+      formData.append("image", data.image);
+    }
+  }
+  // If data.image is empty string or null, don't append image field
   const response = await fetch(`${API_BASE_URL}/items`, {
     method: "POST",
     body: formData,
@@ -33,7 +42,21 @@ export async function updateItem(id, data) {
   formData.append("name", data.name);
   formData.append("priceperunit", data.pricePerUnit); // must match backend field
   formData.append("unit", data.unit);
-  if (data.image) formData.append("image", data.image);
+  
+  if (data.image === "") {
+    // Explicitly removing image
+    formData.append("image", "");
+  } else if (data.image && data.image !== "") {
+    if (typeof data.image === 'string') {
+      // Image URL/path
+      formData.append("image", data.image);
+    } else {
+      // File object
+      formData.append("image", data.image);
+    }
+  }
+  // If data.image is undefined, don't append image field (keep existing)
+  
   const response = await fetch(`${API_BASE_URL}/items/${id}`, {
     method: "PUT",
     body: formData,
