@@ -18,7 +18,7 @@ services:
     depends_on:
       - db
     volumes:
-      - ./frontend/public:/app/public:ro
+      - ./frontend/public:/app/public:rw
     ports:
       - "5000:5000"
 
