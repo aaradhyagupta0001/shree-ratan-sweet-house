@@ -97,15 +97,12 @@ const CartPage = ({ items, cart, setCart }) => {
     .filter((item) => item.selected)
     .reduce((sum, item) => sum + item.pricePerUnit * item.quantity, 0);
 
-  // Next and New Order button handlers (to be passed from App if navigation needed)
-  // For now, just placeholders
+  // Next and New Order button handlers (now using props)
   const handleNext = () => {
-    // This should trigger navigation to billing page
-    // You may want to lift navigation to App and pass setPage as prop
-    window.dispatchEvent(new CustomEvent('cart-next'));
+    if (onNext) onNext();
   };
   const handleNewOrder = () => {
-    window.dispatchEvent(new CustomEvent('cart-new-order'));
+    if (onNewOrder) onNewOrder();
   };
 
   return (

@@ -1,6 +1,6 @@
 import React from "react";
 
-export default function ItemList({ items, onShowDetail, onEdit, onDelete }) {
+export default function ItemList({ items, onView, onEdit, onDelete }) {
   return (
     <div>
       <table style={{ width: "100%", borderCollapse: "collapse" }}>
@@ -19,7 +19,7 @@ export default function ItemList({ items, onShowDetail, onEdit, onDelete }) {
               <td>{item.unit}</td>
               <td>₹{item.pricePerUnit}</td>
               <td>
-                <button onClick={() => onShowDetail(item)}>View</button>
+                <button onClick={() => onView(item)}>View</button>
                 <button onClick={() => onEdit(item)}>Edit</button>
                 <button onClick={() => onDelete(item)}>Delete</button>
               </td>

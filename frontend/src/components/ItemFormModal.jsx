@@ -38,10 +38,10 @@ function resizeImage(file, maxSize = 600) {
 }
 
 export default function ItemFormModal({ open, onClose, onSubmit, item }) {
-  const PLACEHOLDER = "/public/items/placeholder.jpg";
+  const PLACEHOLDER = "/items/placeholder.jpg";
   const [form, setForm] = useState({
     name: item?.name || "",
-    pricePerUnit: item?.pricePerUnit || "",
+    pricePerUnit: item ? String(item.pricePerUnit ?? "") : "",
     unit: item?.unit || "",
     image: null,
   });
@@ -114,6 +114,15 @@ export default function ItemFormModal({ open, onClose, onSubmit, item }) {
     const submitForm = { ...form };
     if (!form.image && (!item || !item.image)) {
       submitForm.image = PLACEHOLDER;
+    }
+    // Ensure pricePerUnit is a number and not null/empty
+    let price = form.pricePerUnit;
+    if (typeof price === 'string') price = price.trim();
+    if (price === "" || price === null || typeof price === 'undefined') {
+      submitForm.pricePerUnit = 0; // fallback, but validation should prevent this
+    } else {
+      const num = Number(price);
+      submitForm.pricePerUnit = isNaN(num) ? 0 : num;
     }
     onSubmit(submitForm);
   };
