@@ -60,7 +60,7 @@ function App() {
   return (
     <div className="app-container" style={{ maxWidth: 600, margin: "0 auto", padding: 8 }}>
       <NavBar current={page} onNavigate={setPage} onNewOrder={handleNewOrder} />
-      <div style={{ marginTop: 16 }}>
+      <div style={{ flex: 1, marginTop: 16, display: 'flex', flexDirection: 'column' }}>
         {page === "cart" && <CartPage items={items} cart={cart} setCart={setCart} onNext={() => setPage('billing')} onNewOrder={handleNewOrder} />}
         {page === "billing" && <BillingPage items={items} cart={cart} setCart={setCart} />}
         {page === "items" && <ItemManager />}
