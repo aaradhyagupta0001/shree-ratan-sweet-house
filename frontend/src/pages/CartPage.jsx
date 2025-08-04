@@ -7,7 +7,7 @@ const handleImageError = (e) => {
 };
 
 
-const CartPage = ({ items, cart, setCart }) => {
+const CartPage = ({ items, cart, setCart, onNext, onNewOrder }) => {
   // Per-item error state
   const [errorMap, setErrorMap] = React.useState({});
 
