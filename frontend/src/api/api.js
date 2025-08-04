@@ -15,7 +15,7 @@ export async function fetchItems() {
 export async function createItem(data) {
   const formData = new FormData();
   formData.append("name", data.name);
-  formData.append("pricePerUnit", data.pricePerUnit);
+  formData.append("priceperunit", data.pricePerUnit);
   formData.append("unit", data.unit);
   if (data.image) formData.append("image", data.image);
   const response = await fetch(`${API_BASE_URL}/items`, {
