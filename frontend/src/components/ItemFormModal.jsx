@@ -62,13 +62,20 @@ export default function ItemFormModal({ open, onClose, onSubmit, item }) {
     }
     if (!form.unit.trim()) errs.unit = "Unit is required";
     if (form.unit.length > 20) errs.unit = "Unit must be under 20 characters";
-    if (!item && !form.image) errs.image = "Image required";
+    if (!item && !form.image && !imgPreview) errs.image = "Image required";
     return errs;
   };
 
   const handleChange = (e) => {
     const { name, value } = e.target;
     setForm((f) => ({ ...f, [name]: value }));
+  };
+
+  const handleRemoveImage = () => {
+    setForm((f) => ({ ...f, image: null }));
+    setImgPreview("");
+    setResized(false);
+    if (fileInput.current) fileInput.current.value = "";
   };
 
   const handleFile = async (e) => {
@@ -109,30 +116,73 @@ export default function ItemFormModal({ open, onClose, onSubmit, item }) {
     <div className="modal" style={{ position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, background: '#0008', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 1000 }}>
       <div style={{ background: '#fff', padding: 24, borderRadius: 8, minWidth: 320, maxWidth: 400, width: '100%' }}>
         <h2>{item ? 'Edit Item' : 'Add Item'}</h2>
-        <form onSubmit={handleSubmit}>
+        <form onSubmit={handleSubmit} autoComplete="off">
           <div style={{ marginBottom: 12 }}>
-            <label>Name<br />
-              <input name="name" value={form.name} onChange={handleChange} style={{ width: '100%' }} />
-            </label>
+            <label htmlFor="item-name">Name</label><br />
+            <input
+              id="item-name"
+              name="name"
+              value={form.name}
+              onChange={handleChange}
+              style={{ width: '100%' }}
+              placeholder="e.g. Samosa, Gulab Jamun"
+              maxLength={50}
+              required
+              autoFocus
+            />
             {errors.name && <div style={{ color: 'red', fontSize: 13 }}>{errors.name}</div>}
           </div>
           <div style={{ marginBottom: 12 }}>
-            <label>Price per Unit<br />
-              <input name="pricePerUnit" value={form.pricePerUnit} onChange={handleChange} type="number" min="0.01" step="0.01" style={{ width: '100%' }} />
-            </label>
+            <label htmlFor="item-price">Price per Unit</label><br />
+            <input
+              id="item-price"
+              name="pricePerUnit"
+              value={form.pricePerUnit}
+              onChange={handleChange}
+              type="number"
+              min="0.01"
+              step="0.01"
+              style={{ width: '100%' }}
+              placeholder="e.g. 10, 15, 800"
+              max={100000}
+              required
+            />
             {errors.pricePerUnit && <div style={{ color: 'red', fontSize: 13 }}>{errors.pricePerUnit}</div>}
           </div>
           <div style={{ marginBottom: 12 }}>
-            <label>Unit<br />
-              <input name="unit" value={form.unit} onChange={handleChange} style={{ width: '100%' }} />
-            </label>
+            <label htmlFor="item-unit">Unit</label><br />
+            <select
+              id="item-unit"
+              name="unit"
+              value={form.unit}
+              onChange={handleChange}
+              style={{ width: '100%' }}
+              required
+            >
+              <option value="" disabled>Select unit</option>
+              <option value="piece">piece</option>
+              <option value="kg">kg</option>
+              <option value="packet">packet</option>
+            </select>
             {errors.unit && <div style={{ color: 'red', fontSize: 13 }}>{errors.unit}</div>}
           </div>
           <div style={{ marginBottom: 12 }}>
-            <label>Image<br />
-              <input name="image" type="file" accept="image/*" ref={fileInput} onChange={handleFile} />
-            </label>
-            {imgPreview && <img src={imgPreview} alt="preview" style={{ maxWidth: 80, maxHeight: 80, display: 'block', marginTop: 8, borderRadius: 6 }} />}
+            <label htmlFor="item-image">Image</label><br />
+            <input
+              id="item-image"
+              name="image"
+              type="file"
+              accept="image/*"
+              ref={fileInput}
+              onChange={handleFile}
+              style={{ display: 'inline-block', marginRight: 8 }}
+            />
+            {imgPreview && (
+              <span style={{ display: 'inline-block', verticalAlign: 'middle' }}>
+                <img src={imgPreview} alt="preview" style={{ maxWidth: 80, maxHeight: 80, display: 'block', marginTop: 8, borderRadius: 6 }} />
+                <button type="button" onClick={handleRemoveImage} style={{ display: 'block', margin: '4px auto 0', background: '#eee', color: '#d32f2f', border: '1px solid #d32f2f', borderRadius: 6, padding: '2px 8px', fontSize: 12 }}>Remove</button>
+              </span>
+            )}
             {resized && <div style={{ color: '#1976d2', fontSize: 12 }}>Image was resized for upload</div>}
             {errors.image && <div style={{ color: 'red', fontSize: 13 }}>{errors.image}</div>}
           </div>
