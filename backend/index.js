@@ -104,11 +104,10 @@ app.put("/api/items/:id", upload.single("image"), async (req, res) => {
       image = `/items/${req.file.filename}`;
       // Optionally delete old image if not placeholder
       if (oldItem.image && oldItem.image !== "/items/placeholder.jpg") {
-        const imgPath = path.resolve(
-          path.dirname(fileURLToPath(import.meta.url)),
-          "../frontend/public",
-          oldItem.image
-        );
+        // Use the same logic as upload.js for path resolution
+        const publicDir = fs.existsSync('/app/public') ? '/app/public' : 
+          path.join(path.dirname(fileURLToPath(import.meta.url)), "../frontend/public");
+        const imgPath = path.join(publicDir, oldItem.image);
         if (fs.existsSync(imgPath)) fs.unlinkSync(imgPath);
       }
     } else if (req.body.image !== undefined) {
@@ -147,7 +146,9 @@ app.delete("/api/items/:id", async (req, res) => {
 
 
 // Serve static images
-app.use("/items", express.static(path.join(path.dirname(fileURLToPath(import.meta.url)), "../frontend/public/items")));
+const publicItemsDir = fs.existsSync('/app/public') ? '/app/public/items' : 
+  path.join(path.dirname(fileURLToPath(import.meta.url)), "../frontend/public/items");
+app.use("/items", express.static(publicItemsDir));
 
 // Serve frontend build (production)
 const frontendDist = path.join(path.dirname(fileURLToPath(import.meta.url)), "../frontend/dist");
