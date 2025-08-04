@@ -54,8 +54,14 @@ export default function ItemFormModal({ open, onClose, onSubmit, item }) {
   const validate = () => {
     const errs = {};
     if (!form.name.trim()) errs.name = "Name is required";
-    if (!form.pricePerUnit || isNaN(form.pricePerUnit) || Number(form.pricePerUnit) <= 0) errs.pricePerUnit = "Valid price required";
+    if (form.name.length > 50) errs.name = "Name must be under 50 characters";
+    if (!form.pricePerUnit || isNaN(form.pricePerUnit) || Number(form.pricePerUnit) <= 0) {
+      errs.pricePerUnit = "Valid price required (greater than 0)";
+    } else if (Number(form.pricePerUnit) > 100000) {
+      errs.pricePerUnit = "Price too high (max 100000)";
+    }
     if (!form.unit.trim()) errs.unit = "Unit is required";
+    if (form.unit.length > 20) errs.unit = "Unit must be under 20 characters";
     if (!item && !form.image) errs.image = "Image required";
     return errs;
   };

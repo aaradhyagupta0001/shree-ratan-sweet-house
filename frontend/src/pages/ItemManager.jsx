@@ -4,7 +4,7 @@ import ItemFormModal from "../components/ItemFormModal";
 import ItemDetailModal from "../components/ItemDetailModal";
 import { fetchItems, createItem, updateItem, deleteItem } from "../api/api";
 
-export default function ItemManager() {
+export default function ItemManager({ onItemsChanged }) {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -33,15 +33,22 @@ export default function ItemManager() {
     if (!window.confirm(`Delete ${item.name}?`)) return;
     await deleteItem(item.id);
     setItems((items) => items.filter((i) => i.id !== item.id));
+    if (onItemsChanged) onItemsChanged();
   };
   const handleFormSubmit = async (form) => {
-    setShowForm(false);
-    if (editingItem) {
-      const updated = await updateItem(editingItem.id, form);
-      setItems((items) => items.map((i) => (i.id === updated.id ? updated : i)));
-    } else {
-      const created = await createItem(form);
-      setItems((items) => [...items, created]);
+    setError("");
+    try {
+      if (editingItem) {
+        const updated = await updateItem(editingItem.id, form);
+        setItems((items) => items.map((i) => (i.id === updated.id ? updated : i)));
+      } else {
+        const created = await createItem(form);
+        setItems((items) => [...items, created]);
+      }
+      setShowForm(false);
+      if (onItemsChanged) onItemsChanged();
+    } catch (err) {
+      setError(err?.message || "Failed to save item. Please check your input and try again.");
     }
   };
   const handleDetail = (item) => {

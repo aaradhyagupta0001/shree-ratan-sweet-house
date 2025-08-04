@@ -31,7 +31,7 @@ export async function createItem(data) {
 export async function updateItem(id, data) {
   const formData = new FormData();
   formData.append("name", data.name);
-  formData.append("pricePerUnit", data.pricePerUnit);
+  formData.append("priceperunit", data.pricePerUnit); // must match backend field
   formData.append("unit", data.unit);
   if (data.image) formData.append("image", data.image);
   const response = await fetch(`${API_BASE_URL}/items/${id}`, {

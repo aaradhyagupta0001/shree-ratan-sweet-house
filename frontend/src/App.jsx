@@ -57,13 +57,26 @@ function App() {
   if (error) {
     return <div style={{ color: "red", textAlign: "center", marginTop: 40 }}>{error}</div>;
   }
+  // Handler to refresh items from backend (pass to ItemManager)
+  const refreshItems = async () => {
+    setLoading(true);
+    try {
+      const apiItems = await fetchItems();
+      setItems(Array.isArray(apiItems) ? apiItems.map(item => ({ ...item, pricePerUnit: Number(item.pricePerUnit) })) : []);
+    } catch (err) {
+      setError("Failed to load items");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
     <div className="app-container" style={{ maxWidth: 600, margin: "0 auto", padding: 8 }}>
       <NavBar current={page} onNavigate={setPage} onNewOrder={handleNewOrder} />
       <div style={{ flex: 1, marginTop: 16, display: 'flex', flexDirection: 'column' }}>
         {page === "cart" && <CartPage items={items} cart={cart} setCart={setCart} onNext={() => setPage('billing')} onNewOrder={handleNewOrder} />}
         {page === "billing" && <BillingPage items={items} cart={cart} setCart={setCart} />}
-        {page === "items" && <ItemManager />}
+        {page === "items" && <ItemManager onItemsChanged={refreshItems} />}
       </div>
     </div>
   );
